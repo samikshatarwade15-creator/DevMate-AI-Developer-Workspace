@@ -1,6 +1,6 @@
-# DevMate – Developer Workspace
+# DevMate – Gemini Developer Workspace
 
-DevMate is a developer workspace with login/registration, a programming assistant using an OpenAI-compatible hosted API, project tracking, a searchable code snippet vault, dashboard statistics, chat export, and dark/light themes.
+DevMate is a developer workspace with login/registration, a programming assistant using Google's Gemini API, project tracking, a searchable code snippet vault, dashboard statistics, chat export, and dark/light themes.
 
 ## Project structure
 
@@ -23,11 +23,9 @@ DevMate_Updated/
     └── devmate_users.db  (created automatically)
 ```
 
-## 1. Configure a hosted AI provider
+## 1. Configure Gemini
 
-The provider must support the OpenAI-compatible `POST /chat/completions` endpoint. Copy `Backend/.env.example` to `Backend/.env` and set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL` to values from your provider. `AI_BASE_URL` is the API root (for example, `https://api.openai.com/v1`); the backend appends `/chat/completions`. If hosted AI configuration is absent, the assistant displays: “AI Assistant setup is pending. Hosted AI configuration is required.”
-
-Keep `AI_API_KEY` only in the backend environment. Never put it in frontend JavaScript or commit a real key to GitHub.
+Copy `Backend/.env.example` to `Backend/.env` and set `GEMINI_API_KEY` and `GEMINI_MODEL` using your Google AI Studio Gemini API credentials and an available model name. The backend sends requests to Google's `generateContent` endpoint and keeps the API key server-side. Never put the key in frontend JavaScript or commit a real key to GitHub. If the key or model is missing, the assistant displays: “AI Assistant setup is pending. Hosted AI configuration is required.”
 
 ## 2. Set up the backend
 
@@ -63,7 +61,7 @@ Keep Flask running while using DevMate. Log in before sending AI chat messages; 
 - Dashboard statistics for projects, snippets, and user messages.
 - Projects can be created, edited, deleted, searched, and assigned Planned, In Progress, or Completed status.
 - Code Vault supports language filtering, text search, copy-to-clipboard, and deletion.
-- AI Assistant sends prompts to the configured hosted provider and includes example prompts, saved local chat history, clear-chat, and chat export. Provider availability is checked when a message is sent.
+- AI Assistant sends prompts to Gemini and includes example prompts, saved local chat history, clear-chat, and chat export. Provider availability is checked when a message is sent.
 - Dark/light theme preference is saved in this browser.
 - Layout adapts to smaller screens.
 
@@ -76,6 +74,6 @@ Keep Flask running while using DevMate. Log in before sending AI chat messages; 
 
 ## Important limitations
 
-GitHub repository browsing/synchronization is not included. Hosted AI availability depends on valid provider credentials, model access, network connectivity, and provider limits. The `/health` endpoint reports whether the required AI environment variables are present; it does not test the provider or guarantee chat availability.
+GitHub repository browsing/synchronization is not included. Gemini availability depends on valid API credentials, model access, network connectivity, and provider limits. The `/health` endpoint reports whether the required Gemini environment variables are present; it does not test the provider or guarantee chat availability.
 
-This is a college-project/demo setup, not a production-ready public website. Before launching publicly, use HTTPS, configure secure cookies and a strong secret key, add stronger security protections, and move user projects/snippets/chat into user-specific database records. Never expose the AI API key in frontend files or logs.
+This is a college-project/demo setup, not a production-ready public website. Before launching publicly, use HTTPS, configure secure cookies and a strong secret key, add stronger security protections, and move user projects/snippets/chat into user-specific database records. Never expose the Gemini API key in frontend files or logs.

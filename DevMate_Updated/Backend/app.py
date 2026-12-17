@@ -37,10 +37,9 @@ CORS(
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.path.join(BASE_DIR, "devmate_users.db")
 
-AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
-AI_BASE_URL = os.getenv("AI_BASE_URL", "").strip().rstrip("/")
-AI_MODEL = os.getenv("AI_MODEL", "").strip()
-AI_CONFIGURED = bool(AI_API_KEY and AI_BASE_URL and AI_MODEL)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip()
+GEMINI_CONFIGURED = bool(GEMINI_API_KEY and GEMINI_MODEL)
 REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "180"))
 
 SYSTEM_PROMPT = (
@@ -80,7 +79,7 @@ def login_required(route_function):
 def home():
     return jsonify({
         "message": "DevMate backend is running!",
-        "model": AI_MODEL or None
+        "model": GEMINI_MODEL or None
     })
 
 @app.post("/auth/register")
@@ -146,13 +145,13 @@ def logout():
 def health():
     return jsonify({
         "backend": "running",
-        "ai_configured": AI_CONFIGURED
+        "ai_configured": GEMINI_CONFIGURED
     })
 
 @app.post("/chat")
 @login_required
 def chat():
-    if not AI_CONFIGURED:
+    if not GEMINI_CONFIGURED:
         return jsonify({
             "error": "AI Assistant setup is pending. Hosted AI configuration is required."
         }), 503
@@ -163,7 +162,7 @@ def chat():
         return jsonify({"error": "Please enter a message."}), 400
 
     history = data.get("history", [])
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    contents = []
 
     if isinstance(history, list):
         for item in history[-12:]:
@@ -172,48 +171,69 @@ def chat():
             role = item.get("role")
             content = item.get("content")
             if role in ("user", "assistant") and isinstance(content, str) and content.strip():
-                messages.append({"role": role, "content": content[:12000]})
+                gemini_role = "model" if role == "assistant" else "user"
+                text = content[:12000]
+                if contents and contents[-1]["role"] == gemini_role:
+                    contents[-1]["parts"][0]["text"] += "\n" + text
+                else:
+                    contents.append({
+                        "role": gemini_role,
+                        "parts": [{"text": text}]
+                    })
 
-    messages.append({"role": "user", "content": user_message})
+    if contents and contents[0]["role"] == "model":
+        contents = contents[1:]
+
+    if contents and contents[-1]["role"] == "user":
+        contents[-1]["parts"][0]["text"] += "\n" + user_message
+    else:
+        contents.append({"role": "user", "parts": [{"text": user_message}]})
 
     try:
         response = requests.post(
-            f"{AI_BASE_URL}/chat/completions",
+            f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent",
             headers={
-                "Authorization": f"Bearer {AI_API_KEY}",
+                "x-goog-api-key": GEMINI_API_KEY,
                 "Content-Type": "application/json"
             },
-            json={"model": AI_MODEL, "messages": messages, "stream": False},
+            json={
+                "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                "contents": contents
+            },
             timeout=REQUEST_TIMEOUT
         )
         response.raise_for_status()
     except requests.exceptions.Timeout:
-        return jsonify({"error": "The hosted AI API timed out. Try again later."}), 504
+        return jsonify({"error": "The Gemini API timed out. Try again later."}), 504
     except requests.exceptions.ConnectionError:
-        app.logger.exception("Could not connect to the hosted AI API")
-        return jsonify({"error": "Could not connect to the hosted AI API. Try again later."}), 503
+        app.logger.exception("Could not connect to the Gemini API")
+        return jsonify({"error": "Could not connect to the Gemini API. Try again later."}), 503
     except requests.exceptions.HTTPError:
         status_code = response.status_code
-        app.logger.warning("Hosted AI API returned HTTP %s", status_code)
+        app.logger.warning("Gemini API returned HTTP %s", status_code)
         if status_code == 429:
-            return jsonify({"error": "The hosted AI API rate limit was reached. Try again later."}), 429
-        return jsonify({"error": f"The hosted AI API returned an error (HTTP {status_code})."}), 502
+            return jsonify({"error": "The Gemini API rate limit was reached. Try again later."}), 429
+        return jsonify({"error": f"The Gemini API returned an error (HTTP {status_code})."}), 502
     except requests.RequestException:
-        app.logger.exception("Hosted AI API request failed")
-        return jsonify({"error": "The hosted AI API request failed."}), 502
+        app.logger.exception("Gemini API request failed")
+        return jsonify({"error": "The Gemini API request failed."}), 502
 
     try:
         result = response.json()
     except ValueError:
-        return jsonify({"error": "The hosted AI API returned invalid JSON."}), 502
+        return jsonify({"error": "The Gemini API returned invalid JSON."}), 502
 
-    choices = result.get("choices") if isinstance(result, dict) else None
-    first_choice = choices[0] if isinstance(choices, list) and choices else None
-    message = first_choice.get("message") if isinstance(first_choice, dict) else None
-    content = message.get("content") if isinstance(message, dict) else None
-    reply = content.strip() if isinstance(content, str) else ""
+    candidates = result.get("candidates") if isinstance(result, dict) else None
+    first_candidate = candidates[0] if isinstance(candidates, list) and candidates else None
+    response_content = first_candidate.get("content") if isinstance(first_candidate, dict) else None
+    parts = response_content.get("parts") if isinstance(response_content, dict) else None
+    reply = "".join(
+        part.get("text", "")
+        for part in parts or []
+        if isinstance(part, dict) and isinstance(part.get("text"), str) and not part.get("thought", False)
+    ).strip()
     if not reply:
-        return jsonify({"error": "The hosted AI API returned an invalid or empty response."}), 502
+        return jsonify({"error": "The Gemini API returned an invalid or empty response."}), 502
 
     return jsonify({"reply": reply})
 
