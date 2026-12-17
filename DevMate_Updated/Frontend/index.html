@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevMate | Developer Workspace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-checking">
+  <aside class="sidebar">
+    <div class="logo">⚡ DevMate</div>
+    <nav>
+      <a href="#dashboard" class="active" data-section="dashboard">Dashboard</a>
+      <a href="#projects" data-section="projects">My Projects</a>
+      <a href="#vault" data-section="vault">Code Vault</a>
+      <a href="#assistant" data-section="assistant">AI Assistant</a>
+      <a href="#analytics" data-section="analytics">Analytics</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <a href="#settings" data-section="settings">Settings</a>
+      <a href="#help" data-section="help">Help &amp; Support</a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <input id="workspaceSearch" type="search" placeholder="Search projects and snippets..." aria-label="Search workspace">
+      <div class="topbar-account">
+        <span id="signedInEmail" class="signed-in-email"></span>
+        <button id="themeToggle" class="secondary" type="button" aria-label="Toggle color theme">☀ Light</button>
+        <button id="logoutBtn" class="secondary logout-btn" type="button">Log out</button>
+        <div class="profile" id="profileInitials" aria-label="User profile">DM</div>
+      </div>
+    </header>
+
+    <section class="page-section" id="dashboard">
+      <section class="welcome">
+        <p class="greeting">YOUR WORKSPACE</p>
+        <h1>Welcome back, Developer! 👋</h1>
+        <p>Let's build something amazing today.</p>
+      </section>
+      <section class="overview">
+        <div class="card"><p>Total Projects</p><h2 id="projectCount">0</h2><span>Projects in your workspace</span></div>
+        <div class="card"><p>Code Snippets</p><h2 id="snippetCount">0</h2><span>Saved code snippets</span></div>
+        <div class="card"><p>Chat Messages</p><h2 id="messageCount">0</h2><span>Your saved conversation</span></div>
+      </section>
+      <section class="projects">
+        <div class="section-heading"><h2>Recent Projects</h2><button id="newProjectBtn">+ New Project</button></div>
+        <div class="project-grid" id="projectGrid"></div>
+        <p class="empty-state" id="emptyProjects">No projects yet. Create your first project.</p>
+      </section>
+    </section>
+
+    <section class="page-section" id="projects" hidden>
+      <div class="section-heading"><h2>My Projects</h2><button id="newProjectBtn2">+ New Project</button></div>
+      <div class="toolbar"><input id="projectSearch" type="search" placeholder="Search projects..." aria-label="Search projects"><select id="projectStatusFilter" aria-label="Filter projects"><option value="all">All statuses</option><option value="In Progress">In Progress</option><option value="Completed">Completed</option><option value="Planned">Planned</option></select></div>
+      <div class="project-grid" id="allProjectGrid"></div>
+      <p class="empty-state" id="emptyAllProjects">No projects saved yet.</p>
+    </section>
+
+    <section class="page-section" id="vault" hidden>
+      <div class="section-heading"><h2>Code Vault</h2><button id="addSnippetBtn">+ Add Snippet</button></div>
+      <div class="toolbar"><input id="snippetSearch" type="search" placeholder="Search snippets..." aria-label="Search snippets"><select id="snippetLanguageFilter" aria-label="Filter by language"><option value="all">All languages</option><option>Python</option><option>JavaScript</option><option>HTML</option><option>CSS</option><option>Java</option><option>SQL</option><option>C</option><option>C++</option></select></div>
+      <form class="snippet-form" id="snippetForm" hidden>
+        <input type="text" id="snippetTitle" placeholder="Snippet title" required>
+        <select id="snippetLanguage" required>
+          <option value="">Select language</option><option>Python</option><option>JavaScript</option>
+          <option>HTML</option><option>CSS</option><option>Java</option><option>SQL</option><option>C</option><option>C++</option>
+        </select>
+        <textarea id="snippetCode" placeholder="Write or paste your code here..." required></textarea>
+        <div class="form-actions"><button type="submit">Save Snippet</button><button type="button" class="secondary" id="cancelSnippetBtn">Cancel</button></div>
+      </form>
+      <div class="snippet-grid" id="snippetGrid"></div>
+      <p class="empty-state" id="emptySnippets">Your saved snippets will appear here.</p>
+    </section>
+
+    <section class="page-section" id="assistant" hidden>
+      <div class="assistant">
+        <div class="section-heading"><h2>✨ DevMate AI Assistant</h2><div class="button-row"><button class="secondary" id="exportChatBtn" type="button">Export Chat</button><button class="secondary" id="clearChatBtn" type="button">Clear Chat</button></div></div>
+        <p class="muted">Ask questions about programming, code, concepts and errors.</p>
+        <div class="server-status" id="serverStatus">Checking local AI connection...</div>
+        <div class="prompt-chips"><button type="button" class="secondary prompt-chip">Explain Python lists with examples</button><button type="button" class="secondary prompt-chip">Help me debug this error</button><button type="button" class="secondary prompt-chip">Explain HTML, CSS and JavaScript</button></div>
+        <div class="chat-container" id="chatContainer" aria-live="polite"></div>
+        <form class="assistant-input" id="chatForm">
+          <textarea id="chatInput" rows="1" placeholder="Ask anything about your code..." required></textarea>
+          <button id="sendChatBtn" type="submit">Send ↗</button>
+        </form>
+        <p class="hint">DevMate uses a local Ollama model. Your chat is saved in this browser.</p>
+      </div>
+    </section>
+
+    <section class="page-section" id="analytics" hidden>
+      <h2>Developer Analytics</h2>
+      <div class="overview">
+        <div class="card"><p>Projects created</p><h2 id="analyticsProjects">0</h2></div>
+        <div class="card"><p>Snippets saved</p><h2 id="analyticsSnippets">0</h2></div>
+        <div class="card"><p>Messages sent</p><h2 id="analyticsMessages">0</h2></div>
+      </div>
+      <p class="muted">These figures are calculated from data saved in this browser.</p>
+    </section>
+
+    <section class="page-section" id="settings" hidden>
+      <h2>Settings</h2>
+      <div class="card settings-card">
+        <h3>Workspace preferences</h3>
+        <p>Use the theme button in the top bar to switch between dark and light appearance.</p>
+        <p>Your projects, snippets and chat history are stored in this browser on this device.</p>
+        <h3>Local AI configuration</h3>
+        <p>DevMate connects to Ollama running on this computer at <code>http://127.0.0.1:11434</code>.</p>
+        <p>Change the model in <code>Backend/.env</code> if you have downloaded a different Ollama model.</p>
+      </div>
+    </section>
+
+    <section class="page-section" id="help" hidden>
+      <h2>Help &amp; Support</h2>
+      <div class="card settings-card">
+        <p>1. Start Ollama and download a model.</p>
+        <p>2. Start the Flask backend.</p>
+        <p>3. Open the frontend using VS Code Live Server.</p>
+        <p>If the assistant cannot connect, check that Ollama and Flask are both running.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="projectModal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header"><h2 id="projectModalTitle">Create New Project</h2><button class="close-btn" id="closeModal" type="button">&times;</button></div>
+      <form id="projectForm">
+        <label for="projectName">Project Name</label><input id="projectName" required maxlength="80" placeholder="Enter project name">
+        <label for="projectDescription">Description</label><textarea id="projectDescription" required maxlength="300" placeholder="What is your project about?"></textarea>
+        <label for="projectTech">Technology</label><input id="projectTech" required maxlength="120" placeholder="e.g. Python, HTML, CSS">
+        <label for="projectStatus">Status</label><select id="projectStatus"><option>Planned</option><option selected>In Progress</option><option>Completed</option></select>
+        <div class="modal-actions"><button type="button" class="secondary" id="cancelModal">Cancel</button><button type="submit">Create Project</button></div>
+      </form>
+    </div>
+  </div>
+  <script src="auth.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

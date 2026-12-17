@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | DevMate</title>
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <div class="auth-logo">⚡ DevMate</div>
+    <h1>Create your account</h1>
+    <p class="auth-subtitle">Sign up to start using your developer workspace.</p>
+    <form class="auth-form" id="registerForm">
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label for="password">Create password</label>
+      <input id="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+      <label for="confirmPassword">Confirm password</label>
+      <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Enter password again">
+      <p class="auth-message" id="authMessage" role="alert"></p>
+      <button id="submitBtn" type="submit">Create account</button>
+    </form>
+    <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
+    <p class="auth-note">Your password is stored as a secure hash, not as plain text.</p>
+  </main>
+  <script src="register.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | DevMate</title>
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <div class="auth-logo">⚡ DevMate</div>
+    <h1>Welcome back</h1>
+    <p class="auth-subtitle">Log in to continue to your developer workspace.</p>
+    <form class="auth-form" id="loginForm">
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+      <p class="auth-message" id="authMessage" role="alert"></p>
+      <button id="submitBtn" type="submit">Log in</button>
+    </form>
+    <p class="auth-switch">New to DevMate? <a href="register.html">Create an account</a></p>
+    <p class="auth-note">For this local project version, accounts are stored in a small SQLite database on the computer running Flask.</p>
+  </main>
+  <script src="login.js"></script>
+</body>
+</html>
