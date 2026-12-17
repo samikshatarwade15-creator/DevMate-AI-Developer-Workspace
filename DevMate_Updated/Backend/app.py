@@ -145,7 +145,9 @@ def logout():
 def health():
     return jsonify({
         "backend": "running",
-        "ai_configured": GEMINI_CONFIGURED
+        "gemini_key_detected": bool(GEMINI_API_KEY),
+        "gemini_model_detected": bool(GEMINI_MODEL),
+        "ai_configured": bool(GEMINI_API_KEY and GEMINI_MODEL)
     })
 
 @app.post("/chat")
