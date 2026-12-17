@@ -5,6 +5,8 @@ let projects = readStorage(STORAGE.projects), snippets = readStorage(STORAGE.sni
 const $ = (id) => document.getElementById(id);
 const makeId = () => `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const safeText = (value) => String(value ?? "");
+const AI_SETUP_PENDING_MESSAGE = "AI Assistant setup is pending. Hosted AI configuration is required.";
+let aiConfiguration = "unknown";
 
 function updateStats() {
   const userMessages = chatHistory.filter(m => m.role === "user").length;
@@ -71,12 +73,14 @@ $("snippetSearch").addEventListener("input", renderSnippets); $("snippetLanguage
 
 function addChatBubble(role, content) { const bubble = document.createElement("div"); bubble.className = role === "user" ? "user-message" : "ai-message"; bubble.textContent = content; $("chatContainer").append(bubble); $("chatContainer").scrollTop = $("chatContainer").scrollHeight; return bubble; }
 function renderChat() { $("chatContainer").replaceChildren(); if (!chatHistory.length) addChatBubble("assistant", "Hello! I'm DevMate AI. Ask me about programming, code or debugging. Choose an example prompt above to get started."); else chatHistory.forEach(m => addChatBubble(m.role, m.content)); updateStats(); }
-async function checkBackend() { const status = $("serverStatus"); try { const response = await fetch(`${API_BASE}/health`); const data = await response.json(); const ready = data.ollama_available && data.model_downloaded !== false; status.textContent = ready ? `Connected • Model: ${data.model}` : data.ollama_available ? `Ollama is running, but ${data.model} is not downloaded.` : "Flask is running, but Ollama is unavailable. Start Ollama and try again."; status.className = ready ? "server-status online" : "server-status offline"; } catch { status.textContent = "Backend not connected. Start Flask using README.md instructions."; status.className = "server-status offline"; } }
+async function checkBackend() { const status = $("serverStatus"); try { const response = await fetch(`${API_BASE}/health`); if (!response.ok) throw new Error("status unavailable"); const data = await response.json(); aiConfiguration = data.ai_configured === true ? "configured" : "missing"; status.textContent = aiConfiguration === "configured" ? "Hosted AI settings are present. Provider availability has not been tested." : AI_SETUP_PENDING_MESSAGE; status.className = aiConfiguration === "configured" ? "server-status" : "server-status offline"; } catch { aiConfiguration = "unknown"; status.textContent = "AI Assistant status is unavailable. Please try again later."; status.className = "server-status offline"; } }
 async function sendMessage(event) {
   event.preventDefault(); const input = $("chatInput"), message = input.value.trim(); if (!message) return;
+  if (aiConfiguration === "unknown") await checkBackend();
+  if (aiConfiguration === "missing") { addChatBubble("assistant", AI_SETUP_PENDING_MESSAGE); return; }
   input.value = ""; chatHistory.push({ role: "user", content: message }); saveStorage(STORAGE.chat, chatHistory); renderChat(); const loading = addChatBubble("assistant", "DevMate is thinking..."); $("sendChatBtn").disabled = true;
-  try { const history = chatHistory.slice(0, -1).slice(-12); const response = await fetch(`${API_BASE}/chat`, { credentials: "include", method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, history }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`); loading.textContent = data.reply || "The AI returned an empty response."; chatHistory.push({ role: "assistant", content: loading.textContent }); saveStorage(STORAGE.chat, chatHistory); }
-  catch (error) { loading.textContent = `I couldn't get a response: ${error.message}\nCheck that Flask and Ollama are running.`; console.error("DevMate chat error:", error); }
+  try { const history = chatHistory.slice(0, -1).slice(-12); const response = await fetch(`${API_BASE}/chat`, { credentials: "include", method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, history }) }); const data = await response.json(); if (!response.ok) { const error = new Error(data.error || "AI Assistant is temporarily unavailable. Please try again later."); error.status = response.status; throw error; } loading.textContent = data.reply || "The AI returned an empty response."; chatHistory.push({ role: "assistant", content: loading.textContent }); saveStorage(STORAGE.chat, chatHistory); }
+  catch (error) { loading.textContent = error.message === AI_SETUP_PENDING_MESSAGE ? AI_SETUP_PENDING_MESSAGE : error.status === 401 ? "Please log in to use AI Assistant." : "AI Assistant is temporarily unavailable. Please try again later."; }
   finally { $("sendChatBtn").disabled = false; $("chatContainer").scrollTop = $("chatContainer").scrollHeight; updateStats(); }
 }
 $("chatForm").addEventListener("submit", sendMessage);
@@ -84,7 +88,19 @@ $("clearChatBtn").addEventListener("click", () => { if (!confirm("Clear your sav
 $("exportChatBtn").addEventListener("click", () => { const transcript = chatHistory.map(m => `${m.role === "user" ? "You" : "DevMate"}:\n${m.content}`).join("\n\n"); if (!transcript) { alert("There is no conversation to export yet."); return; } const blob = new Blob([transcript], { type: "text/plain" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "DevMate-chat.txt"; a.click(); URL.revokeObjectURL(url); });
 document.querySelectorAll(".prompt-chip").forEach(button => button.addEventListener("click", () => { $("chatInput").value = button.textContent; $("chatInput").focus(); }));
 
-document.querySelectorAll("[data-section]").forEach(link => link.addEventListener("click", event => { event.preventDefault(); const target = link.dataset.section; document.querySelectorAll(".page-section").forEach(section => section.hidden = section.id !== target); document.querySelectorAll("[data-section]").forEach(item => item.classList.toggle("active", item === link)); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+const sectionLinks = [...document.querySelectorAll("[data-section]")];
+function showSection(target) {
+  const selected = document.getElementById(target);
+  const section = selected?.classList.contains("page-section") ? selected : document.getElementById("dashboard");
+  document.querySelectorAll(".page-section").forEach(item => { item.hidden = item !== section; });
+  sectionLinks.forEach(link => link.classList.toggle("active", link.dataset.section === section.id));
+  if (window.location.hash !== `#${section.id}`) history.replaceState(null, "", `#${section.id}`);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+sectionLinks.forEach(link => link.addEventListener("click", event => { event.preventDefault(); const target = link.dataset.section; if (window.location.hash !== `#${target}`) history.pushState(null, "", `#${target}`); showSection(target); }));
+window.addEventListener("hashchange", () => showSection(window.location.hash.slice(1) || "dashboard"));
+window.addEventListener("popstate", () => showSection(window.location.hash.slice(1) || "dashboard"));
+showSection(window.location.hash.slice(1) || "dashboard");
 $("workspaceSearch").addEventListener("input", event => { const term = event.target.value.toLowerCase(); document.querySelectorAll(".project-card").forEach(card => card.hidden = !card.textContent.toLowerCase().includes(term)); });
 function setTheme(theme) { document.body.dataset.theme = theme; document.documentElement.style.colorScheme = theme; $("themeToggle").textContent = theme === "light" ? "☾ Dark" : "☀ Light"; localStorage.setItem(STORAGE.theme, theme); }
 $("themeToggle").addEventListener("click", () => setTheme(document.body.dataset.theme === "light" ? "dark" : "light")); setTheme(localStorage.getItem(STORAGE.theme) || "dark");

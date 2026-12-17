@@ -6,7 +6,7 @@
   <title>DevMate | Developer Workspace</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="auth-checking">
+<body>
   <aside class="sidebar">
     <div class="logo">⚡ DevMate</div>
     <nav>
@@ -28,7 +28,7 @@
       <div class="topbar-account">
         <span id="signedInEmail" class="signed-in-email"></span>
         <button id="themeToggle" class="secondary" type="button" aria-label="Toggle color theme">☀ Light</button>
-        <button id="logoutBtn" class="secondary logout-btn" type="button">Log out</button>
+        <button id="logoutBtn" class="secondary logout-btn" type="button" hidden>Log out</button>
         <div class="profile" id="profileInitials" aria-label="User profile">DM</div>
       </div>
     </header>
@@ -78,14 +78,15 @@
       <div class="assistant">
         <div class="section-heading"><h2>✨ DevMate AI Assistant</h2><div class="button-row"><button class="secondary" id="exportChatBtn" type="button">Export Chat</button><button class="secondary" id="clearChatBtn" type="button">Clear Chat</button></div></div>
         <p class="muted">Ask questions about programming, code, concepts and errors.</p>
-        <div class="server-status" id="serverStatus">Checking local AI connection...</div>
+        <p class="muted">Log in to use AI chat. <a href="login.html">Log in</a></p>
+        <div class="server-status" id="serverStatus">Checking hosted AI configuration...</div>
         <div class="prompt-chips"><button type="button" class="secondary prompt-chip">Explain Python lists with examples</button><button type="button" class="secondary prompt-chip">Help me debug this error</button><button type="button" class="secondary prompt-chip">Explain HTML, CSS and JavaScript</button></div>
         <div class="chat-container" id="chatContainer" aria-live="polite"></div>
         <form class="assistant-input" id="chatForm">
           <textarea id="chatInput" rows="1" placeholder="Ask anything about your code..." required></textarea>
           <button id="sendChatBtn" type="submit">Send ↗</button>
         </form>
-        <p class="hint">DevMate uses a local Ollama model. Your chat is saved in this browser.</p>
+        <p class="hint">AI responses depend on the hosted provider being configured and available. Your chat is saved in this browser.</p>
       </div>
     </section>
 
@@ -105,19 +106,18 @@
         <h3>Workspace preferences</h3>
         <p>Use the theme button in the top bar to switch between dark and light appearance.</p>
         <p>Your projects, snippets and chat history are stored in this browser on this device.</p>
-        <h3>Local AI configuration</h3>
-        <p>DevMate connects to Ollama running on this computer at <code>http://127.0.0.1:11434</code>.</p>
-        <p>Change the model in <code>Backend/.env</code> if you have downloaded a different Ollama model.</p>
+        <h3>Hosted AI configuration</h3>
+        <p>Set <code>AI_API_KEY</code>, <code>AI_BASE_URL</code>, and <code>AI_MODEL</code> on the backend service. Keep the API key on the server.</p>
+        <p>The connection is checked when you send a message; configuration alone does not confirm provider availability.</p>
       </div>
     </section>
 
     <section class="page-section" id="help" hidden>
       <h2>Help &amp; Support</h2>
       <div class="card settings-card">
-        <p>1. Start Ollama and download a model.</p>
-        <p>2. Start the Flask backend.</p>
-        <p>3. Open the frontend using VS Code Live Server.</p>
-        <p>If the assistant cannot connect, check that Ollama and Flask are both running.</p>
+        <p>1. Configure the hosted AI variables on the backend service.</p>
+        <p>2. Log in and send a message to check provider connectivity.</p>
+        <p>If a request fails, check the backend response and provider configuration.</p>
       </div>
     </section>
   </main>

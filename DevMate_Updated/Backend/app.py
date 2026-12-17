@@ -37,8 +37,10 @@ CORS(
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.path.join(BASE_DIR, "devmate_users.db")
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
+AI_BASE_URL = os.getenv("AI_BASE_URL", "").strip().rstrip("/")
+AI_MODEL = os.getenv("AI_MODEL", "").strip()
+AI_CONFIGURED = bool(AI_API_KEY and AI_BASE_URL and AI_MODEL)
 REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "180"))
 
 SYSTEM_PROMPT = (
@@ -76,7 +78,10 @@ def login_required(route_function):
 
 @app.get("/")
 def home():
-    return jsonify({"message": "DevMate backend is running!", "model": OLLAMA_MODEL})
+    return jsonify({
+        "message": "DevMate backend is running!",
+        "model": AI_MODEL or None
+    })
 
 @app.post("/auth/register")
 def register():
@@ -139,32 +144,19 @@ def logout():
 
 @app.get("/health")
 def health():
-    try:
-        response = requests.get(f"{OLLAMA_URL}/api/tags", timeout=5)
-        response.raise_for_status()
-        models = response.json().get("models", [])
-        available = any(
-            m.get("name") == OLLAMA_MODEL or
-            m.get("name", "").startswith(OLLAMA_MODEL.split(":")[0] + ":")
-            for m in models
-        )
-        return jsonify({
-            "backend": "running",
-            "ollama_available": True,
-            "model": OLLAMA_MODEL,
-            "model_downloaded": available
-        })
-    except requests.RequestException:
-        return jsonify({
-            "backend": "running",
-            "ollama_available": False,
-            "model": OLLAMA_MODEL,
-            "model_downloaded": False
-        }), 200
+    return jsonify({
+        "backend": "running",
+        "ai_configured": AI_CONFIGURED
+    })
 
 @app.post("/chat")
 @login_required
 def chat():
+    if not AI_CONFIGURED:
+        return jsonify({
+            "error": "AI Assistant setup is pending. Hosted AI configuration is required."
+        }), 503
+
     data = request.get_json(silent=True) or {}
     user_message = str(data.get("message", "")).strip()
     if not user_message:
@@ -186,32 +178,44 @@ def chat():
 
     try:
         response = requests.post(
-            f"{OLLAMA_URL}/api/chat",
-            json={"model": OLLAMA_MODEL, "messages": messages, "stream": False},
+            f"{AI_BASE_URL}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {AI_API_KEY}",
+                "Content-Type": "application/json"
+            },
+            json={"model": AI_MODEL, "messages": messages, "stream": False},
             timeout=REQUEST_TIMEOUT
         )
         response.raise_for_status()
-        result = response.json()
-        reply = result.get("message", {}).get("content", "").strip()
-        if not reply:
-            return jsonify({"error": "The local AI model returned an empty response."}), 502
-        return jsonify({"reply": reply})
-    except requests.exceptions.ConnectionError:
-        app.logger.exception("Could not connect to Ollama")
-        return jsonify({"error": "Cannot connect to Ollama. Open Ollama and make sure it is running."}), 503
     except requests.exceptions.Timeout:
-        return jsonify({"error": "The AI took too long to respond. Try a shorter message or a smaller model."}), 504
-    except requests.exceptions.HTTPError as error:
-        details = ""
-        try:
-            details = response.json().get("error", "")
-        except ValueError:
-            pass
-        app.logger.error("Ollama HTTP error: %s %s", error, details)
-        return jsonify({"error": details or "Ollama could not process the request. Check that the model is downloaded."}), 502
-    except (requests.RequestException, ValueError):
-        app.logger.exception("Unexpected local AI request error")
-        return jsonify({"error": "An unexpected error occurred while contacting the local AI model."}), 500
+        return jsonify({"error": "The hosted AI API timed out. Try again later."}), 504
+    except requests.exceptions.ConnectionError:
+        app.logger.exception("Could not connect to the hosted AI API")
+        return jsonify({"error": "Could not connect to the hosted AI API. Try again later."}), 503
+    except requests.exceptions.HTTPError:
+        status_code = response.status_code
+        app.logger.warning("Hosted AI API returned HTTP %s", status_code)
+        if status_code == 429:
+            return jsonify({"error": "The hosted AI API rate limit was reached. Try again later."}), 429
+        return jsonify({"error": f"The hosted AI API returned an error (HTTP {status_code})."}), 502
+    except requests.RequestException:
+        app.logger.exception("Hosted AI API request failed")
+        return jsonify({"error": "The hosted AI API request failed."}), 502
+
+    try:
+        result = response.json()
+    except ValueError:
+        return jsonify({"error": "The hosted AI API returned invalid JSON."}), 502
+
+    choices = result.get("choices") if isinstance(result, dict) else None
+    first_choice = choices[0] if isinstance(choices, list) and choices else None
+    message = first_choice.get("message") if isinstance(first_choice, dict) else None
+    content = message.get("content") if isinstance(message, dict) else None
+    reply = content.strip() if isinstance(content, str) else ""
+    if not reply:
+        return jsonify({"error": "The hosted AI API returned an invalid or empty response."}), 502
+
+    return jsonify({"reply": reply})
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True)

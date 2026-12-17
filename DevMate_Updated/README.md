@@ -1,6 +1,6 @@
-# DevMate – Local AI Developer Workspace
+# DevMate – Developer Workspace
 
-DevMate is a local AI developer workspace with login/registration, a Llama-powered programming assistant through Ollama, project tracking, a searchable code snippet vault, dashboard statistics, chat export, and dark/light themes.
+DevMate is a developer workspace with login/registration, a programming assistant using an OpenAI-compatible hosted API, project tracking, a searchable code snippet vault, dashboard statistics, chat export, and dark/light themes.
 
 ## Project structure
 
@@ -23,16 +23,11 @@ DevMate_Updated/
     └── devmate_users.db  (created automatically)
 ```
 
-## 1. Start Ollama
+## 1. Configure a hosted AI provider
 
-1. Install Ollama from https://ollama.com/.
-2. Download the model if you have not already:
+The provider must support the OpenAI-compatible `POST /chat/completions` endpoint. Copy `Backend/.env.example` to `Backend/.env` and set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL` to values from your provider. `AI_BASE_URL` is the API root (for example, `https://api.openai.com/v1`); the backend appends `/chat/completions`. If hosted AI configuration is absent, the assistant displays: “AI Assistant setup is pending. Hosted AI configuration is required.”
 
-   ```powershell
-   ollama pull llama3.2:3b
-   ```
-
-3. Keep Ollama running. Its local API normally uses `http://127.0.0.1:11434`.
+Keep `AI_API_KEY` only in the backend environment. Never put it in frontend JavaScript or commit a real key to GitHub.
 
 ## 2. Set up the backend
 
@@ -44,7 +39,7 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to a file named `.env`. Change `SECRET_KEY` to a long, random private value. Do not share or upload your `.env` file.
+Set a long, random `SECRET_KEY` in `.env`. Keep `.env` private and do not upload it.
 
 Start Flask:
 
@@ -57,19 +52,18 @@ The backend runs at `http://127.0.0.1:5000`. The SQLite account database is crea
 ## 3. Open the frontend
 
 1. In VS Code, open the `Frontend` folder.
-2. Right-click `login.html` and choose **Open with Live Server**.
-3. Select **Create an account** to register your first account.
-4. After registration, DevMate opens. Next time, use the login page.
-5. Use **Log out** to end the session.
+2. Open `index.html` with Live Server. The dashboard is available as a public demo.
+3. To use AI chat, open `login.html` and create an account or sign in; the chat endpoint still requires a session.
+4. Use **Log out** to end a signed-in session. Logging out returns to the public dashboard.
 
-Keep Flask and Ollama running while using DevMate. Use the same hostname for the frontend and backend: if Live Server opens `http://127.0.0.1:5500`, keep the API on `127.0.0.1`; if it opens `http://localhost:5500`, use `localhost` for the backend API (the frontend scripts choose this automatically).
+Keep Flask running while using DevMate. Log in before sending AI chat messages; the `/chat` route remains protected by the user session.
 
 ## Workspace features
 
 - Dashboard statistics for projects, snippets, and user messages.
 - Projects can be created, edited, deleted, searched, and assigned Planned, In Progress, or Completed status.
 - Code Vault supports language filtering, text search, copy-to-clipboard, and deletion.
-- AI Assistant includes example prompts, saved local chat history, clear-chat, and chat export.
+- AI Assistant sends prompts to the configured hosted provider and includes example prompts, saved local chat history, clear-chat, and chat export. Provider availability is checked when a message is sent.
 - Dark/light theme preference is saved in this browser.
 - Layout adapts to smaller screens.
 
@@ -82,6 +76,6 @@ Keep Flask and Ollama running while using DevMate. Use the same hostname for the
 
 ## Important limitations
 
-GitHub repository browsing/synchronization and public hosting are not included in this local upgrade. They require separate authorization and deployment configuration. The local AI model also remains available only while Ollama is running on the computer hosting the backend.
+GitHub repository browsing/synchronization is not included. Hosted AI availability depends on valid provider credentials, model access, network connectivity, and provider limits. The `/health` endpoint reports whether the required AI environment variables are present; it does not test the provider or guarantee chat availability.
 
-This is a local college-project/demo setup, not a production-ready public website. Before launching publicly, use HTTPS, configure secure cookies and a strong secret key, add stronger security protections, and move user projects/snippets/chat into user-specific database records. Do not expose the Flask development server or local Ollama service directly to the internet.
+This is a college-project/demo setup, not a production-ready public website. Before launching publicly, use HTTPS, configure secure cookies and a strong secret key, add stronger security protections, and move user projects/snippets/chat into user-specific database records. Never expose the AI API key in frontend files or logs.
