@@ -11,17 +11,26 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 load_dotenv()
 
+FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "").strip().rstrip("/")
+LOCAL_ORIGIN_PATTERN = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+ALLOWED_ORIGINS = [LOCAL_ORIGIN_PATTERN]
+if FRONTEND_ORIGIN:
+    ALLOWED_ORIGINS.append(FRONTEND_ORIGIN)
+
+# Render serves the frontend over HTTPS. Keep local HTTP development on Lax cookies.
+COOKIE_SECURE = FRONTEND_ORIGIN.startswith("https://")
+
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=False,  # Local HTTP development only. Use HTTPS in production.
+    SESSION_COOKIE_SAMESITE="None" if COOKIE_SECURE else "Lax",
+    SESSION_COOKIE_SECURE=COOKIE_SECURE,
     PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 7,
 )
 CORS(
     app,
-    resources={r"/*": {"origins": r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"}},
+    resources={r"/*": {"origins": ALLOWED_ORIGINS}},
     supports_credentials=True
 )
 

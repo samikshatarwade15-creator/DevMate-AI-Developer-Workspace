@@ -1,4 +1,4 @@
-const API = `http://${window.location.hostname}:5000`;
+const API = "https://devmate-backend-yycm.onrender.com";
 const form = document.getElementById("loginForm");
 form.addEventListener("submit", async (event) => {
   event.preventDefault();

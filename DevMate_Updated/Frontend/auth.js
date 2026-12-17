@@ -1,4 +1,4 @@
-const API_BASE = `http://${window.location.hostname}:5000`;
+const API_BASE = "https://devmate-backend-yycm.onrender.com";
 
 async function checkLogin() {
   try {
